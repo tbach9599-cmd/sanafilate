@@ -22,7 +22,7 @@ init_db()
 
 def call_gemini(api_key, prompt):
     client = genai.Client(api_key=api_key.strip())
-    for model_name in ["gemini-2.5-flash", "gemini-2.0-flash"]:
+    for model_name in ["gemini-3.0-flash", "gemini-2.5-flash", "gemini-2.5-pro"]:
         try:
             return client.models.generate_content(model=model_name, contents=prompt).text
         except Exception as e:
@@ -153,7 +153,7 @@ with tab2:
                     res_text = call_gemini(api_key, f"List 5 high-commission global affiliate products in '{niche_query}' (Network, Commission %, Viral Hook). Answer in Vietnamese.")
                     st.markdown(res_text)
                 except Exception as e:
-                    st.error(f"❌ Lỗi API Key: {e} — Hãy tạo một API Key mới trên Google AI Studio và dán lại!")
+                    st.error(f"❌ Lỗi API Key: {e}")
         else:
             st.warning("⚠️ Nhập API Key và lĩnh vực trước!")
 
