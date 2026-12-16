@@ -20,6 +20,15 @@ def init_db():
 
 init_db()
 
+def call_gemini(api_key, prompt):
+    client = genai.Client(api_key=api_key.strip())
+    for model_name in ["gemini-2.5-flash", "gemini-2.0-flash"]:
+        try:
+            return client.models.generate_content(model=model_name, contents=prompt).text
+        except Exception as e:
+            last_err = e
+    raise last_err
+
 def scrape_url(url):
     try:
         res = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
@@ -71,7 +80,6 @@ with tab1:
                 ts = datetime.now().strftime("%Y%m%d_%H%M%S")
                 with st.status("🤖 Đang chạy dây chuyền AI...", expanded=True) as status:
                     try:
-                        client = genai.Client(api_key=api_key)
                         scraped_info = ""
                         if source_url:
                             s_title, s_body = scrape_url(source_url)
@@ -81,7 +89,7 @@ with tab1:
 
                         lang_rule = "Write in persuasive American English." if "English" in output_lang else "Viết bằng tiếng Việt tự nhiên."
                         prompt = f"Act as an elite Affiliate Marketer. Product: {product_name} | Network: {network} | Notes: {extra_notes} | Info: {scraped_info} | Link: {aff_link}. {lang_rule}. Output strictly in 5 sections: ### 1. VIRAL SHORT VIDEO SCRIPT (30s) ### 2. PURE VOICEOVER TEXT (Spoken words ONLY, no brackets) ### 3. SOCIAL POST (X, Facebook, Reddit with link) ### 4. YOUTUBE & PINTEREST SEO ### 5. IMAGE PROMPT (In English ONLY: 9:16 vertical product photo, no text)"
-                        result_text = client.models.generate_content(model="gemini-2.5-flash", contents=prompt).text
+                        result_text = call_gemini(api_key, prompt)
 
                         voice_script = product_name
                         if "### 2." in result_text and "### 3." in result_text:
@@ -99,6 +107,7 @@ with tab1:
                         video_path, img_path = None, None
                         if auto_video:
                             try:
+                                client = genai.Client(api_key=api_key.strip())
                                 img_res = client.models.generate_images(model="imagen-3.0-generate-002", prompt=img_prompt.strip(), config=types.GenerateImagesConfig(number_of_images=1, aspect_ratio="9:16", output_mime_type="image/jpeg"))
                                 for g_img in img_res.generated_images:
                                     img_path = f"outputs/img_{ts}.jpg"
@@ -132,16 +141,19 @@ with tab1:
                                 st.download_button("⬇️ Tải Giọng Đọc MP3", af, file_name=os.path.basename(audio_path))
                         st.markdown(result_text)
                     except Exception as e:
-                        status.update(label="❌ Lỗi", state="error")
+                        status.update(label="❌ Lỗi API Key hoặc kết nối", state="error")
                         st.error(f"Chi tiết: {e}")
 
 with tab2:
     niche_query = st.text_input("Nhập lĩnh vực muốn săn kèo:", placeholder="AI Video Tools, Giảm cân, Crypto...")
     if st.button("🔍 QUÉT KÈO TIỀM NĂNG"):
         if api_key and niche_query:
-            client = genai.Client(api_key=api_key)
-            s_resp = client.models.generate_content(model="gemini-2.5-flash", contents=f"List 5 high-commission global affiliate products in '{niche_query}' (Network, Commission %, Viral Hook). Answer in Vietnamese.")
-            st.markdown(s_resp.text)
+            with st.spinner("🤖 AI đang phân tích ngách và tìm sản phẩm hoa hồng cao..."):
+                try:
+                    res_text = call_gemini(api_key, f"List 5 high-commission global affiliate products in '{niche_query}' (Network, Commission %, Viral Hook). Answer in Vietnamese.")
+                    st.markdown(res_text)
+                except Exception as e:
+                    st.error(f"❌ Lỗi API Key: {e} — Hãy tạo một API Key mới trên Google AI Studio và dán lại!")
         else:
             st.warning("⚠️ Nhập API Key và lĩnh vực trước!")
 
