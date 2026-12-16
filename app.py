@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 from io import BytesIO
 from moviepy.editor import ImageClip, AudioFileClip, concatenate_videoclips
 
-st.set_page_config(page_title="Sanafilate Ultra v5.2", page_icon="⚡", layout="wide")
+st.set_page_config(page_title="Sanafilate Ultra v5.3", page_icon="⚡", layout="wide")
 
 def init_db():
     conn = sqlite3.connect("sanafilate_ultra.db")
@@ -41,11 +41,11 @@ async def generate_voice(text, voice, out_file):
     await edge_tts.Communicate(text, voice).save(out_file)
 
 def make_fallback_img(path, idx):
-    colors = [(10, 25, 47), (17, 34, 64), (25, 15, 55)]
+    colors = [(10, 25, 47), (25, 15, 55), (12, 40, 50)]
     img = Image.new("RGB", (720, 1280), colors[idx % 3])
     draw = ImageDraw.Draw(img)
-    for r in range(50, 400, 40):
-        draw.ellipse((360-r, 640-r, 360+r, 640+r), outline=(0, 212, 255), width=2)
+    for r in range(60, 420, 45):
+        draw.ellipse((360-r, 640-r, 360+r, 640+r), outline=(0, 212, 255), width=3)
     img.save(path, "JPEG")
     return path
 
@@ -55,9 +55,9 @@ def make_video(prompts, audio_path, out_mp4, ts):
         path = f"outputs/s_{ts}_{i}.jpg"
         try:
             safe_p = urllib.parse.quote(p[:180], safe="")
-            url = f"https://pollinations.ai{safe_p}?width=720&height=1280&nologo=true&seed={i+20}"
-            r = requests.get(url, timeout=20)
-            if r.status_code == 200 and len(r.content) > 1000:
+            url = f"https://pollinations.ai{safe_p}?width=720&height=1280&nologo=true&seed={i+100}&model=flux"
+            r = requests.get(url, timeout=30)
+            if r.status_code == 200 and len(r.content) > 2000:
                 Image.open(BytesIO(r.content)).convert("RGB").save(path, "JPEG")
                 imgs.append(path)
                 continue
@@ -65,7 +65,8 @@ def make_video(prompts, audio_path, out_mp4, ts):
             pass
         imgs.append(make_fallback_img(path, i))
     aud = AudioFileClip(audio_path)
-    clips = [ImageClip(p).set_duration(aud.duration / len(imgs)) for p in imgs]
+    dur = aud.duration / len(imgs)
+    clips = [ImageClip(p).set_duration(dur).resize(lambda t: 1 + 0.04 * t) for p in imgs]
     vid = concatenate_videoclips(clips, method="compose").set_audio(aud)
     vid.write_videofile(out_mp4, fps=24, codec="libx264", audio_codec="aac", verbose=False, logger=None)
     aud.close()
@@ -73,7 +74,7 @@ def make_video(prompts, audio_path, out_mp4, ts):
     return out_mp4
 
 with st.sidebar:
-    st.title("⚡ Sanafilate Ultra v5.2")
+    st.title("⚡ Sanafilate Ultra v5.3")
     api_key = st.text_input("Gemini API Key:", type="password")
     voice_opt = st.selectbox("Giọng đọc AI:", ["en-US-ChristopherNeural", "en-US-AriaNeural", "en-US-JennyNeural", "en-GB-RyanNeural", "vi-VN-HoaiMyNeural"])
     webhook = st.text_input("Webhook (Make/n8n):", placeholder="https://...")
@@ -113,7 +114,7 @@ with t1:
                         res = call_gemini(api_key, prompt)
 
                         v_txt = "\n".join(res.split("### 2.")[1].split("### 3.")[0].strip().split("\n")[1:]) if "### 2." in res and "### 3." in res else prod
-                        i_prompts = [f"Glowing futuristic {prod} interface, neon blue, vertical 9:16", f"Modern creator studio with AI hologram for {prod}", f"3D abstract AI brain and soundwaves for {prod}"]
+                        i_prompts = [f"Futuristic glowing {prod} interface on dark desk, neon blue lighting, 8k, vertical 9:16", f"Modern creator studio with AI hologram for {prod}, cinematic lighting, 8k", f"3D abstract glowing AI brain and soundwaves for {prod}, ultra sharp, 8k"]
                         if "### 5." in res:
                             pts = [x.strip() for x in " ".join(res.split("### 5.")[1].strip().split("\n")[1:]).split("|") if len(x.strip()) > 10]
                             if len(pts) >= 2: i_prompts = pts[:3]
