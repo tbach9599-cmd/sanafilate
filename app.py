@@ -22,12 +22,26 @@ init_db()
 
 def call_gemini(api_key, prompt):
     client = genai.Client(api_key=api_key.strip())
-    for model_name in ["gemini-3.0-flash", "gemini-2.5-flash", "gemini-2.5-pro"]:
+    available_models = []
+    try:
+        for m in client.models.list():
+            name = m.name.replace("models/", "")
+            if "gemini" in name and "flash" in name and "embedding" not in name and "vision" not in name:
+                available_models.append(name)
+    except Exception:
+        pass
+    
+    candidates = available_models + ["gemini-3.0-flash", "gemini-3-flash-preview", "gemini-2.5-flash"]
+    seen = set()
+    unique_candidates = [x for x in candidates if not (x in seen or seen.add(x))]
+    
+    errors = []
+    for model_name in unique_candidates:
         try:
             return client.models.generate_content(model=model_name, contents=prompt).text
         except Exception as e:
-            last_err = e
-    raise last_err
+            errors.append(f"{model_name}: {e}")
+    raise Exception(" | ".join(errors[:2]))
 
 def scrape_url(url):
     try:
@@ -141,7 +155,7 @@ with tab1:
                                 st.download_button("⬇️ Tải Giọng Đọc MP3", af, file_name=os.path.basename(audio_path))
                         st.markdown(result_text)
                     except Exception as e:
-                        status.update(label="❌ Lỗi API Key hoặc kết nối", state="error")
+                        status.update(label="❌ Lỗi hệ thống", state="error")
                         st.error(f"Chi tiết: {e}")
 
 with tab2:
@@ -153,7 +167,7 @@ with tab2:
                     res_text = call_gemini(api_key, f"List 5 high-commission global affiliate products in '{niche_query}' (Network, Commission %, Viral Hook). Answer in Vietnamese.")
                     st.markdown(res_text)
                 except Exception as e:
-                    st.error(f"❌ Lỗi API Key: {e}")
+                    st.error(f"❌ Lỗi API: {e}")
         else:
             st.warning("⚠️ Nhập API Key và lĩnh vực trước!")
 
