@@ -5,10 +5,12 @@ import pandas as pd
 from datetime import datetime
 from bs4 import BeautifulSoup
 from PIL import Image, ImageDraw
+if not hasattr(Image, "ANTIALIAS"):
+    Image.ANTIALIAS = Image.LANCZOS
 from io import BytesIO
 from moviepy.editor import ImageClip, AudioFileClip, concatenate_videoclips
 
-st.set_page_config(page_title="Sanafilate Ultra v5.3", page_icon="⚡", layout="wide")
+st.set_page_config(page_title="Sanafilate Ultra v5.4", page_icon="⚡", layout="wide")
 
 def init_db():
     conn = sqlite3.connect("sanafilate_ultra.db")
@@ -74,7 +76,7 @@ def make_video(prompts, audio_path, out_mp4, ts):
     return out_mp4
 
 with st.sidebar:
-    st.title("⚡ Sanafilate Ultra v5.3")
+    st.title("⚡ Sanafilate Ultra v5.4")
     api_key = st.text_input("Gemini API Key:", type="password")
     voice_opt = st.selectbox("Giọng đọc AI:", ["en-US-ChristopherNeural", "en-US-AriaNeural", "en-US-JennyNeural", "en-GB-RyanNeural", "vi-VN-HoaiMyNeural"])
     webhook = st.text_input("Webhook (Make/n8n):", placeholder="https://...")
